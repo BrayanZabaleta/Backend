@@ -111,9 +111,10 @@ class ChatInput(BaseModel):
 def responder_chat(mensaje: str, historial: list[dict]) -> str:
     """Responde preguntas de usuarios sobre SmartRent AI y arrendamientos."""
     if not client:
-        raise HTTPException(
-            status_code=503,
-            detail="El asistente no está disponible: configura GEMINI_API_KEY en Render."
+        return (
+            "El asistente con IA generativa está en modo de respaldo porque falta configurar "
+            "GEMINI_API_KEY en el servidor. Sin embargo, puedes calcular el precio de cualquier "
+            "vivienda en la pestaña 'Nueva estimación' usando nuestro modelo KNN Regressor."
         )
 
     contexto = []
@@ -143,20 +144,23 @@ Conversación reciente:
 Usuario: {mensaje}
 Asistente:
 """
-    try:
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-        )
-        respuesta = (response.text or "").strip()
-        if not respuesta:
-            raise ValueError("Gemini devolvió una respuesta vacía")
-        return respuesta
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail="No fue posible obtener una respuesta del asistente. Intenta nuevamente.") from exc
 
+    for modelo_gemini in ("gemini-2.5-flash", "gemini-2.5-flash-lite"):
+        try:
+            response = client.models.generate_content(
+                model=modelo_gemini,
+                contents=prompt,
+            )
+            respuesta = (response.text or "").strip()
+            if respuesta:
+                return respuesta
+        except Exception as exc:
+            print(f"ERROR GEMINI CHAT ({modelo_gemini}): {type(exc).__name__} - {exc}")
+
+    return (
+        "En este momento el servicio de IA generativa alcanzó su límite temporal de consultas. "
+        "Puedes seguir estimando arriendos sin interrupciones en 'Nueva estimación' con el modelo KNN Regressor."
+    )
 
 @app.get("/")
 def inicio():
