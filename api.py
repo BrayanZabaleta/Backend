@@ -89,9 +89,9 @@ def generar_analisis_ia(datos: ViviendaInput, precio: int) -> dict:
 
     try:
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-        )
+    model="gemini-3.5-flash-lite",
+    contents=prompt,
+)
         partes = response.text.strip().split("|||")
         if len(partes) >= 2:
             return {
@@ -145,7 +145,7 @@ Usuario: {mensaje}
 Asistente:
 """
 
-    for modelo_gemini in ("gemini-2.5-flash", "gemini-2.5-flash-lite"):
+    for modelo_gemini in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
         try:
             response = client.models.generate_content(
                 model=modelo_gemini,
